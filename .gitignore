@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.local
+
+# Local Claude Code overrides
+.claude/settings.local.json
+
+# Build and test output
+dist/
+build/
+coverage/

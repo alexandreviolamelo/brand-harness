@@ -1,0 +1,16 @@
+{
+  "name": "claude-brand-harness",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "An executable brand harness starter kit for Claude Code — W3C design tokens, modular brand skills, PostToolUse hooks, and zero-dependency deterministic validation.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "validate": "node validators/check-brand.mjs",
+    "validate:strict": "node validators/check-brand.mjs --strict",
+    "check:harness": "node validators/check-brand.mjs --self-check",
+    "test": "node validators/check-brand.mjs --self-check"
+  }
+}
