@@ -17,3 +17,7 @@ jobs:
         run: npm run check:harness
       - name: Brand validation (strict)
         run: npm run validate:strict
+      - name: Example brand integrity (DivulgaBH)
+        run: node validators/check-brand.mjs --self-check --brand examples/divulgabh/brand
+      - name: Public page uses only DivulgaBH tokens
+        run: node validators/check-brand.mjs --strict --brand examples/divulgabh/brand docs/index.html

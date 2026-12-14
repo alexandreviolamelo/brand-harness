@@ -30,8 +30,29 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
-const TOKENS_PATH = path.join(REPO_ROOT, 'brand', 'tokens', 'tokens.json');
-const VOICE_PATH = path.join(REPO_ROOT, 'brand', 'context', 'voice-and-tone.md');
+// The active brand folder. Default: brand/. Override with --brand <dir> to validate
+// against another brand (e.g. examples/divulgabh/brand) with the same harness.
+let BRAND_DIR = path.join(REPO_ROOT, 'brand');
+let TOKENS_PATH = path.join(BRAND_DIR, 'tokens', 'tokens.json');
+let VOICE_PATH = path.join(BRAND_DIR, 'context', 'voice-and-tone.md');
+
+function relBrand(sub) {
+  return path.relative(REPO_ROOT, path.join(BRAND_DIR, sub)).split(path.sep).join('/');
+}
+
+function setBrandDir(dir) {
+  BRAND_DIR = path.resolve(dir);
+  TOKENS_PATH = path.join(BRAND_DIR, 'tokens', 'tokens.json');
+  VOICE_PATH = path.join(BRAND_DIR, 'context', 'voice-and-tone.md');
+}
+
+const BRAND_REQUIRED_FILES = [
+  'DESIGN.md',
+  'tokens/tokens.json',
+  'context/brand-context.md',
+  'context/voice-and-tone.md',
+  'context/facts.md',
+];
 
 const STYLE_UI_EXTENSIONS = new Set([
   '.css',
@@ -73,6 +94,8 @@ const DEFAULT_SKIP_DIRS = new Set([
   'skills',
   'scripts',
   'exports',
+  'examples',
+  'docs',
   '.claude',
   '.cursor',
   '.github',
@@ -104,11 +127,6 @@ const REQUIRED_HARNESS_FILES = [
   'skills/on-brand-ui/SKILL.md',
   'skills/on-brand-copy/SKILL.md',
   'skills/brand-guardian/SKILL.md',
-  'brand/DESIGN.md',
-  'brand/tokens/tokens.json',
-  'brand/context/brand-context.md',
-  'brand/context/voice-and-tone.md',
-  'brand/context/facts.md',
 ];
 
 function listSkillFiles() {
@@ -425,14 +443,14 @@ function validateContent(content, filePath, ext, tokens, approvedColors, blockli
         if (hex6 && !approvedColors.has(hex6)) {
           const nearest = findNearestBrandColor(hex6, approvedColors);
           const suggestion = nearest
-            ? `Use an approved token from brand/tokens/tokens.json (nearest: ${nearest.token} ${nearest.hex}).`
-            : 'Use an approved color token from brand/tokens/tokens.json.';
+            ? `Use an approved token from ${relBrand('tokens/tokens.json')} (nearest: ${nearest.token} ${nearest.hex}).`
+            : `Use an approved color token from ${relBrand('tokens/tokens.json')}.`;
           findings.push({
             file: filePath,
             line: lineNumber,
             rule: 'color/unapproved-hex',
             severity: 'error',
-            message: `Unapproved HEX color "${rawHex}" is not in brand/tokens/tokens.json.`,
+            message: `Unapproved HEX color "${rawHex}" is not in ${relBrand('tokens/tokens.json')}.`,
             suggestion,
           });
         }
@@ -450,7 +468,7 @@ function validateContent(content, filePath, ext, tokens, approvedColors, blockli
             rule: 'color/arbitrary-tailwind-value',
             severity: 'warning',
             message: `Raw Tailwind arbitrary color "${fullUtility}" bypasses semantic tokens.`,
-            suggestion: 'Map brand/tokens/tokens.json to CSS custom properties or Tailwind theme tokens instead.',
+            suggestion: `Map ${relBrand('tokens/tokens.json')} to CSS custom properties or Tailwind theme tokens instead.`,
           });
         }
       }
@@ -482,7 +500,7 @@ function validateContent(content, filePath, ext, tokens, approvedColors, blockli
                 message: `Forbidden off-brand font "${forbidden}" declared.`,
                 suggestion: approvedFonts.length
                   ? `Use approved brand font tokens: ${approvedFonts.join(', ')}.`
-                  : 'Use an approved font family from brand/tokens/tokens.json.',
+                  : `Use an approved font family from ${relBrand('tokens/tokens.json')}.`,
               });
             }
           }
@@ -504,8 +522,8 @@ function validateContent(content, filePath, ext, tokens, approvedColors, blockli
             line: lineNumber,
             rule: 'copy/blocklist-term',
             severity: 'error',
-            message: `Blocklisted term "${term}" detected (from brand/context/voice-and-tone.md ## Blocklist).`,
-            suggestion: 'Rewrite with concrete, grounded language per brand/context/voice-and-tone.md.',
+            message: `Blocklisted term "${term}" detected (from ${relBrand('context/voice-and-tone.md')} ## Blocklist).`,
+            suggestion: `Rewrite with concrete, grounded language per ${relBrand('context/voice-and-tone.md')}.`,
           });
         }
       }
@@ -571,8 +589,13 @@ async function runSelfCheck(jsonMode) {
     if (!ok) passed = false;
   };
 
-  // 1. Required harness files exist and are non-empty
-  for (const relPath of REQUIRED_HARNESS_FILES) {
+  // 1. Required harness files (and the active brand's files) exist and are non-empty
+  const brandRel = path.relative(REPO_ROOT, BRAND_DIR) || '.';
+  const requiredFiles = [
+    ...REQUIRED_HARNESS_FILES,
+    ...BRAND_REQUIRED_FILES.map((f) => path.join(brandRel, f)),
+  ];
+  for (const relPath of requiredFiles) {
     const absPath = path.join(REPO_ROOT, relPath);
     const exists = fs.existsSync(absPath);
     const nonEmpty = exists && fs.readFileSync(absPath, 'utf8').trim().length > 0;
@@ -623,7 +646,7 @@ async function runSelfCheck(jsonMode) {
       'voice:blocklist',
       blocklist.length > 0,
       blocklist.length > 0
-        ? `${blocklist.length} blocklist term(s) parsed from brand/context/voice-and-tone.md`
+        ? `${blocklist.length} blocklist term(s) parsed from ${relBrand('context/voice-and-tone.md')}`
         : 'no terms found under ## Blocklist'
     );
   } catch (err) {
@@ -813,7 +836,7 @@ async function runHookMode(strictMode) {
     process.stderr.write(
       `\n[brand-harness] Brand compliance check failed for ${brandName} (${errors.length} error(s), ${warnings.length} warning(s)):\n\n` +
         `${formatFindings(findings, baseCwd)}\n\n` +
-        `Please fix these violations using brand/tokens/tokens.json and brand/context/voice-and-tone.md.\n`
+        `Please fix these violations using ${relBrand('tokens/tokens.json')} and ${relBrand('context/voice-and-tone.md')}.\n`
     );
     // Exit code 2 is the blocking-feedback convention for agent hooks (e.g. Claude Code PostToolUse):
     // stderr is fed back to the agent so it can self-correct.
@@ -833,6 +856,7 @@ Usage:
 Options:
   --self-check   Validate harness files, W3C tokens, Blocklist, SKILL.md frontmatter, WCAG contrast & adapter sync
   --stdin        Validate text from stdin (output pasted from ChatGPT, Gemini, Claude, Copilot, …)
+  --brand <dir>  Validate against another brand folder (default: brand/), e.g. examples/divulgabh/brand
   --as <type>    File type for --stdin content: html (default), css, md, tsx, jsx, vue, svg, txt
   --staged       Validate files staged in git (used by the pre-commit hook)
   --hook         Agent hook mode, Claude Code PostToolUse-compatible (JSON on stdin, exits 2 on violations)
@@ -847,6 +871,7 @@ Examples:
   node validators/check-brand.mjs src/ --strict
   pbpaste | node validators/check-brand.mjs --stdin --as html
   node validators/check-brand.mjs --stdin --as md < chatgpt-email.md
+  node validators/check-brand.mjs --brand examples/divulgabh/brand docs/
 `);
 }
 
@@ -858,7 +883,11 @@ async function main() {
   let stdinType = 'html';
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--as') {
+    if (arg === '--brand') {
+      setBrandDir(args[++i] || 'brand');
+    } else if (arg.startsWith('--brand=')) {
+      setBrandDir(arg.slice(8));
+    } else if (arg === '--as') {
       stdinType = args[++i] || stdinType;
     } else if (arg.startsWith('--as=')) {
       stdinType = arg.slice(5);
