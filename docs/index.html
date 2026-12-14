@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brand-harness · Marca executável para qualquer IA</title>
+<meta name="description" content="brand-harness transforma o manual da marca em tokens, regras para IA e validação automática. Funciona com Codex, ChatGPT, Copilot, Cursor, Gemini e Claude. Caso real: DivulgaBH.">
+<link rel="icon" href="assets/divulgabh-icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Página construída só com tokens de examples/divulgabh/brand/tokens.json (DS v2 do DivulgaBH).
+   Validada com: node validators/check-brand.mjs --brand examples/divulgabh/brand docs/ */
+:root {
+  color-scheme: light;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F5F6F8;
+  --bg-card: #FFFFFF;
+  --bg-sunken: #EBEDF1;
+  --text-main: #15171D;
+  --text-muted: #575B64;
+  --text-subtle: #6F737D;
+  --border-main: #DDDFE5;
+  --border-control: #83868F;
+  --primary: #2E3EE2;
+  --primary-hover: #262DD0;
+  --primary-soft: #F1F5FF;
+  --on-primary: #FFFFFF;
+  --code-bg: #0B0D12;
+  --code-text: #F5F6F8;
+  --code-muted: #C8CAD1;
+  --code-accent: #87A5FF;
+
+  --success-fg: #00722E; --success-bg: #E6FAE9;
+  --warning-fg: #845500; --warning-bg: #FFF3D2;
+  --danger-fg: #B32322;  --danger-bg: #FFECE9; --danger-solid: #CC2827;
+  --info-fg: #006888;    --info-bg: #DFF8FF;
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-pill: 9999px;
+  --shadow-1: 0 1px 2px rgb(11 13 18 / 0.06), 0 1px 1px rgb(11 13 18 / 0.04);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --gutter: 16px;
+}
+@media (min-width: 900px) { :root { --gutter: 24px; } }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg-main: #0B0D12;
+    --bg-secondary: #101318;
+    --bg-card: #15171D;
+    --bg-sunken: #1E2027;
+    --text-main: #F5F6F8;
+    --text-muted: #C8CAD1;
+    --text-subtle: #A1A4AC;
+    --border-main: #282B33;
+    --border-control: #6F737D;
+    --primary: #87A5FF;
+    --primary-hover: #A1BBFF;
+    --primary-soft: #1B2444;
+    --on-primary: #06070B;
+    --code-bg: #06070B;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font: 400 16px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+a { color: var(--primary); text-underline-offset: 3px; }
+a:hover { color: var(--primary-hover); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+code, pre { font-family: var(--font-mono); }
+code { font-size: 0.875em; background: var(--bg-sunken); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+pre code { overflow-wrap: normal; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter); }
+
+/* Header + abas (índice fixo) */
+.site-header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border-main);
+}
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text-main); }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  background: var(--primary); color: var(--on-primary);
+  display: grid; place-items: center; font-weight: 700; font-size: 14px;
+}
+.brand-name { font-weight: 600; font-size: 18px; }
+.brand-sub { color: var(--text-muted); font-size: 14px; display: none; }
+@media (min-width: 640px) { .brand-sub { display: inline; } }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a {
+  flex: none; padding: 12px 12px; font-size: 14px; font-weight: 500;
+  color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.tabs a:hover { color: var(--text-main); }
+.tabs a[aria-current="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* Botões e chips */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: var(--radius-md);
+  font: 500 14px/1.2 var(--font-sans); text-decoration: none; cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn-lg { min-height: 48px; padding: 0 20px; font-size: 16px; font-weight: 600; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-hover); color: var(--on-primary); }
+.btn-secondary { background: var(--bg-card); color: var(--text-main); border-color: var(--border-control); }
+.btn-secondary:hover { background: var(--bg-secondary); color: var(--text-main); }
+.btn-soft { background: var(--primary-soft); color: var(--primary); }
+.btn-ghost { background: transparent; color: var(--text-main); }
+.btn-ghost:hover { background: var(--bg-secondary); }
+.btn-danger { background: var(--danger-solid); color: #FFFFFF; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  border-radius: var(--radius-pill); border: 1px solid var(--border-main);
+  font-size: 14px; font-weight: 500; color: var(--text-main); background: var(--bg-card);
+}
+.chip-on { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+
+/* Seções */
+section { padding: 48px 0; border-bottom: 1px solid var(--border-main); }
+section.alt { background: var(--bg-secondary); }
+@media (min-width: 900px) { section { padding: 80px 0; } }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 1.35rem + 2.6vw, 3rem); line-height: 1.15; max-width: 18ch; }
+h2 { font-size: 24px; line-height: 1.3; }
+@media (min-width: 900px) { h2 { font-size: 28px; } }
+h3 { font-size: 18px; line-height: 1.3; }
+.lead { font-size: 18px; color: var(--text-muted); max-width: 62ch; margin: 16px 0 0; }
+.section-head { margin-bottom: 24px; }
+.section-head p { color: var(--text-muted); margin: 8px 0 0; max-width: 68ch; }
+.eyebrow { color: var(--primary); font-weight: 600; font-size: 14px; margin: 0 0 8px; }
+
+.hero { padding-top: 48px; }
+.hero-grid { display: grid; gap: 32px; align-items: center; }
+@media (min-width: 900px) { .hero-grid { grid-template-columns: 1.3fr 1fr; } }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.hero-art { background: var(--bg-secondary); border: 1px solid var(--border-main); border-radius: var(--radius-xl); padding: 24px; }
+.hero-art .sprite { max-width: 220px; }
+.hero-art p { text-align: center; color: var(--text-muted); font-size: 14px; margin: 8px 0 0; }
+
+.grid { display: grid; gap: 16px; }
+@media (min-width: 640px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 640px) and (max-width: 899px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+
+.card {
+  background: var(--bg-card); border: 1px solid var(--border-main); border-radius: var(--radius-lg);
+  padding: 20px; box-shadow: var(--shadow-1);
+}
+.card h3 { margin-bottom: 6px; }
+.card p { margin: 0; color: var(--text-muted); font-size: 14px; }
+.card .path { display: inline-block; margin-top: 12px; font-size: 13px; }
+a.card { display: block; text-decoration: none; color: inherit; transition: border-color 120ms var(--ease-out); }
+a.card:hover { border-color: var(--primary); color: inherit; }
+.num {
+  width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary);
+  display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-bottom: 12px;
+}
+
+/* Tabelas */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border-main); border-radius: var(--radius-lg); background: var(--bg-card); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border-main); vertical-align: top; }
+th { font-weight: 600; color: var(--text-muted); background: var(--bg-secondary); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-weight: 700; white-space: nowrap; }
+
+/* Antes / depois */
+.versus { display: grid; gap: 16px; }
+@media (min-width: 900px) { .versus { grid-template-columns: 1fr 1fr; } }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-pill);
+  font-size: 13px; font-weight: 600;
+}
+.badge-danger { background: var(--danger-bg); color: var(--danger-fg); }
+.badge-success { background: var(--success-bg); color: var(--success-fg); }
+.badge-warning { background: var(--warning-bg); color: var(--warning-fg); }
+.badge-info { background: var(--info-bg); color: var(--info-fg); }
+.list { margin: 12px 0 0; padding-left: 20px; color: var(--text-muted); font-size: 14px; }
+.list li { margin: 6px 0; }
+
+/* Design system */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+.sw { border: 1px solid var(--border-main); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-card); }
+.sw i { display: block; height: 56px; }
+.sw span { display: block; padding: 8px 10px; font-size: 12px; line-height: 1.35; }
+.sw b { display: block; font-weight: 600; font-size: 13px; }
+.ds-block { margin-top: 32px; }
+.ds-block > h3 { margin-bottom: 12px; }
+.type-row { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border-main); }
+.type-row:last-child { border-bottom: 0; }
+.type-row small { flex: none; width: 64px; color: var(--text-subtle); font-size: 13px; }
+.radii { display: flex; flex-wrap: wrap; gap: 16px; }
+.radius-box { width: 96px; height: 72px; background: var(--primary-soft); border: 1px solid var(--border-main); display: grid; place-items: center; font-size: 13px; color: var(--primary); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.field { display: grid; gap: 6px; max-width: 360px; }
+.field label { font-weight: 500; font-size: 14px; }
+.field input {
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border-control);
+  font: 400 16px var(--font-sans); background: var(--bg-card); color: var(--text-main);
+}
+.field input[aria-invalid="true"] { border-color: var(--danger-solid); }
+.field .help { font-size: 13px; color: var(--text-muted); }
+.field .error { font-size: 13px; color: var(--danger-fg); }
+.mascots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (min-width: 900px) { .mascots { grid-template-columns: repeat(6, 1fr); } }
+.mascot { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: var(--radius-lg); padding: 12px; text-align: center; }
+.sprite {
+  /* Folha de sprite do Bê: 6 quadros de 384 px lado a lado. */
+  width: 100%; max-width: 120px; margin: 0 auto; aspect-ratio: 1;
+  background-repeat: no-repeat; background-size: 600% 100%; background-position: 0 0;
+  animation: be-frames 1.2s steps(6, jump-none) infinite alternate;
+}
+@keyframes be-frames { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sprite { animation: none; } }
+.mascot span { display: block; font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+.logo-box { display: grid; gap: 16px; }
+@media (min-width: 640px) { .logo-box { grid-template-columns: 2fr 1fr; } }
+.logo-box .card { display: grid; place-items: center; min-height: 140px; }
+.logo-box img.logo { width: min(320px, 100%); }
+.logo-box img.icon { width: 88px; border-radius: var(--radius-lg); }
+
+/* Terminal */
+pre.term {
+  margin: 0; background: var(--code-bg); color: var(--code-text); border-radius: var(--radius-lg);
+  padding: 20px; overflow-x: auto; font-size: 13px; line-height: 1.6;
+}
+pre.term .dim { color: var(--code-muted); }
+pre.term .acc { color: var(--code-accent); }
+
+/* Rodapé */
+footer { padding: 40px 0 56px; color: var(--text-muted); font-size: 14px; }
+footer .row { justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="#inicio" aria-label="brand-harness, início">
+        <span class="brand-mark" aria-hidden="true">bh</span>
+        <span class="brand-name">brand-harness</span>
+        <span class="brand-sub">· marca executável para qualquer IA</span>
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/alexandreviolamelo/brand-harness">Ver no GitHub</a>
+    </div>
+    <nav class="tabs" aria-label="Índice da página">
+      <a href="#inicio">Início</a>
+      <a href="#indice">Índice</a>
+      <a href="#o-que-gera">O que gera</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#caso">Caso DivulgaBH</a>
+      <a href="#design-system">Design system</a>
+      <a href="#validacao">Validação</a>
+      <a href="#sua-ia">Use com sua IA</a>
+      <a href="#comecar">Começar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" id="inicio">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Open source · MIT · zero dependências</p>
+      <h1>Sua marca, seguida e conferida por qualquer IA</h1>
+      <p class="lead">O brand-harness transforma o manual da marca em arquivos que as IAs leem e que um validador confere: tokens de design, regras de voz, fatos permitidos e uma checagem automática que dá o mesmo resultado, seja qual for a IA que criou a peça.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="#caso">Ver o caso real</a>
+        <a class="btn btn-secondary btn-lg" href="#comecar">Começar em 3 comandos</a>
+      </div>
+      <div class="chips" aria-label="Ferramentas compatíveis">
+        <span class="chip">OpenAI Codex</span><span class="chip">ChatGPT</span><span class="chip">GitHub Copilot</span>
+        <span class="chip">Cursor</span><span class="chip">Gemini</span><span class="chip">Claude</span><span class="chip">Windsurf</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="sprite" role="img" aria-label="Bê, a capivara mascote do DivulgaBH, acenando" style="background-image:url(assets/be-boas-vindas.webp)"></div>
+      <p>O Bê, mascote do DivulgaBH, apresenta o caso real desta página.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="indice">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Índice</h2>
+      <p>Tudo o que o brand-harness faz, em ordem. Cada cartão leva à seção.</p>
+    </div>
+    <div class="grid grid-3">
+      <a class="card" href="#o-que-gera"><div class="num">1</div><h3>O que gera para a marca</h3><p>Os arquivos que saem do harness e quem usa cada um.</p></a>
+      <a class="card" href="#como-funciona"><div class="num">2</div><h3>Como funciona</h3><p>Uma fonte, vários formatos, uma validação.</p></a>
+      <a class="card" href="#caso"><div class="num">3</div><h3>Caso real: DivulgaBH</h3><p>O antes, com números da auditoria, e o depois.</p></a>
+      <a class="card" href="#design-system"><div class="num">4</div><h3>Design system gerado</h3><p>Cores, tipografia, cantos, componentes e o mascote, direto dos tokens.</p></a>
+      <a class="card" href="#validacao"><div class="num">5</div><h3>Validação na prática</h3><p>Uma peça fora da marca e o que o validador responde.</p></a>
+      <a class="card" href="#sua-ia"><div class="num">6</div><h3>Use com sua IA</h3><p>Onde cada ferramenta encontra a marca.</p></a>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>In English</h3>
+      <p>brand-harness turns brand guidelines into W3C design tokens, an <code>AGENTS.md</code> for any coding agent, portable Markdown skills, a single-file bundle for chat AIs, and a zero-dependency validator that gives the same verdict no matter which AI wrote the file. This page shows a real case, DivulgaBH (a local guide to Belo Horizonte, Brazil), and is itself built only with that brand's tokens.</p>
+    </div>
+  </div>
+</section>
+
+<section id="o-que-gera">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">1 · O que gera</p>
+      <h2>O que o brand-harness entrega para uma marca</h2>
+      <p>Você edita poucos arquivos-fonte. O resto é gerado e conferido automaticamente.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Tokens de design (W3C)</h3><p>Cores, fontes, tamanhos, espaços, cantos, sombras e movimento num formato padrão que código e IA leem igual.</p><code class="path">brand/tokens/tokens.json</code></div>
+      <div class="card"><h3>Regras visuais</h3><p>Quando usar cada token: hierarquia, contraste, componentes, logo e o que é proibido.</p><code class="path">brand/DESIGN.md</code></div>
+      <div class="card"><h3>Voz, blocklist e fatos</h3><p>Como a marca fala em cada canal, as expressões proibidas e o que pode ser afirmado sem inventar.</p><code class="path">brand/context/*.md</code></div>
+      <div class="card"><h3>Regras para agentes de IA</h3><p>Um arquivo lido por Codex, Copilot, Cursor e Windsurf. Gemini e Claude recebem adaptadores gerados.</p><code class="path">AGENTS.md</code></div>
+      <div class="card"><h3>Pacote para IAs de chat</h3><p>A marca inteira num arquivo só, para enviar a um Projeto do ChatGPT, GPT personalizado, Gem ou Projeto do Claude.</p><code class="path">exports/brand-prompt.md</code></div>
+      <div class="card"><h3>Variáveis CSS</h3><p>Os tokens prontos para o site, gerados do mesmo arquivo. Mudou a cor, mudou em todo lugar.</p><code class="path">exports/tokens.css</code></div>
+      <div class="card"><h3>Quatro skills portáteis</h3><p>Roteiros em Markdown para criar interface, escrever texto, auditar e montar uma marca nova.</p><code class="path">skills/*/SKILL.md</code></div>
+      <div class="card"><h3>Validador determinístico</h3><p>Barra cor fora da paleta, fonte proibida e termo da blocklist, e sugere o token certo. Sem dependências.</p><code class="path">validators/check-brand.mjs</code></div>
+      <div class="card"><h3>Travas automáticas</h3><p>Checagem antes do commit, no GitHub a cada pull request e depois de cada edição do agente.</p><code class="path">.githooks · .github/workflows</code></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="como-funciona">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">2 · Como funciona</p>
+      <h2>Uma fonte, vários formatos, uma validação</h2>
+    </div>
+    <div class="grid grid-4">
+      <div class="card"><div class="num">1</div><h3>Fonte única</h3><p>A marca vive em <code>brand/</code>, <code>AGENTS.md</code> e <code>skills/</code>. É o único lugar que se edita.</p></div>
+      <div class="card"><div class="num">2</div><h3>Gera para cada IA</h3><p><code>npm run sync</code> cria os arquivos de cada ferramenta, o pacote para chat e o CSS.</p></div>
+      <div class="card"><div class="num">3</div><h3>A IA cria</h3><p>Qualquer IA lê as regras e produz interface ou texto dentro da marca.</p></div>
+      <div class="card"><div class="num">4</div><h3>O validador confere</h3><p>Mesma entrada, mesmo resultado. O que sai da marca é barrado com o motivo e a correção.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="caso">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">3 · Caso real</p>
+      <h2>DivulgaBH: de regras espalhadas a marca executável</h2>
+      <p>O DivulgaBH é um guia local de Belo Horizonte e região, com notícias, negócios, eventos, vagas, classificados e cupons, no site e no app. O Design System v2 dele foi levado para o formato do brand-harness.</p>
+    </div>
+    <div class="versus">
+      <div class="card">
+        <span class="badge badge-danger">Antes</span>
+        <h3 style="margin-top:12px">Auditoria de interface: 11 de 20</h3>
+        <p>Contagens reproduzíveis no código, dezembro de 2026.</p>
+        <div class="table-wrap" style="margin-top:16px">
+          <table>
+            <thead><tr><th scope="col">Achado</th><th scope="col">Número</th></tr></thead>
+            <tbody>
+              <tr><td>Textos cinza com contraste de 2,56:1 (mínimo é 4,5:1)</td><td class="n">214</td></tr>
+              <tr><td>Usos de cor crua contra cerca de 20% de adoção de token</td><td class="n">6.790</td></tr>
+              <tr><td>Formatos de canto no botão principal</td><td class="n">4</td></tr>
+              <tr><td>Telas com gradiente roxo decorativo</td><td class="n">9</td></tr>
+              <tr><td>Textos de 9 a 11 px</td><td class="n">178</td></tr>
+              <tr><td>Foco invisível (<code>outline-none</code>)</td><td class="n">310</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="list">
+          <li>Regras da marca em apresentações, documentos e um arquivo de instrução diferente para cada IA.</li>
+          <li>Nada conferia se a peça gerada estava dentro da marca.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge badge-success">Depois</span>
+        <h3 style="margin-top:12px">Marca executável, conferida a cada entrega</h3>
+        <p>Tudo em <a href="https://github.com/alexandreviolamelo/brand-harness/tree/main/examples/divulgabh"><code>examples/divulgabh</code></a>.</p>
+        <ul class="list">
+          <li><strong>44 cores</strong> em tokens W3C, com claro e escuro e um acento só: o azul da logo.</li>
+          <li><strong>12 pares de contraste WCAG AA</strong> calculados dos tokens. Os valores batem com a tabela do DS v2.</li>
+          <li>Escala tipográfica fixa (nada abaixo de 12 px), canto de 12 px em todo botão e campo, alvo de toque de 44 px.</li>
+          <li>Voz do mascote Bê, regras de "BH-ês", tom por canal e <strong>9 termos na blocklist</strong>.</li>
+          <li><code>AGENTS.md</code> da marca, pacote para chat e variáveis CSS gerados.</li>
+          <li>Gradiente roxo, fonte fora da marca e frase proibida passam a ser barrados, venham de qualquer IA.</li>
+          <li>Esta página foi feita só com os tokens do DivulgaBH e passa no validador da marca.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="design-system">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">4 · Design system gerado</p>
+      <h2>O DS v2 do DivulgaBH, direto dos tokens</h2>
+      <p>Cada valor abaixo está em <code>examples/divulgabh/brand/tokens/tokens.json</code>. Nenhuma cor desta página está fora dele.</p>
+    </div>
+
+    <div class="ds-block">
+      <h3>Marca: um acento só</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#F1F5FF"></i><span><b>b50</b>#F1F5FF</span></div>
+        <div class="sw"><i style="background:#DCE7FF"></i><span><b>b100</b>#DCE7FF</span></div>
+        <div class="sw"><i style="background:#C1D6FF"></i><span><b>b200</b>#C1D6FF</span></div>
+        <div class="sw"><i style="background:#94B5FF"></i><span><b>b300</b>#94B5FF</span></div>
+        <div class="sw"><i style="background:#6084FF"></i><span><b>b400</b>#6084FF</span></div>
+        <div class="sw"><i style="background:#2E3EE2"></i><span><b>b500 · logo</b>#2E3EE2</span></div>
+        <div class="sw"><i style="background:#262DD0"></i><span><b>b600</b>#262DD0</span></div>
+        <div class="sw"><i style="background:#1F28AA"></i><span><b>b700</b>#1F28AA</span></div>
+        <div class="sw"><i style="background:#151D7F"></i><span><b>b800</b>#151D7F</span></div>
+        <div class="sw"><i style="background:#0D165A"></i><span><b>b900</b>#0D165A</span></div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Neutros com o matiz da marca</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#FFFFFF"></i><span><b>n0</b>#FFFFFF</span></div>
+        <div class="sw"><i style="background:#F5F6F8"></i><span><b>n50</b>#F5F6F8</span></div>
+        <div class="sw"><i style="background:#EBEDF1"></i><span><b>n100</b>#EBEDF1</span></div>
+        <div class="sw"><i style="background:#DDDFE5"></i><span><b>n200</b>#DDDFE5</span></div>
+        <div class="sw"><i style="background:#83868F"></i><span><b>n450 · borda</b>#83868F</span></div>
+        <div class="sw"><i style="background:#6F737D"></i><span><b>n500 · sutil</b>#6F737D</span></div>
+        <div class="sw"><i style="background:#575B64"></i><span><b>n600 · apoio</b>#575B64</span></div>
+        <div class="sw"><i style="background:#282B33"></i><span><b>n800</b>#282B33</span></div>
+        <div class="sw"><i style="background:#15171D"></i><span><b>n900 · texto</b>#15171D</span></div>
+        <div class="sw"><i style="background:#0B0D12"></i><span><b>n950 · escuro</b>#0B0D12</span></div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Estados: texto, fundo e ícone, nunca só cor</h3>
+      <div class="row">
+        <span class="badge badge-success">✓ Pago</span>
+        <span class="badge badge-warning">◷ Aguardando Pix</span>
+        <span class="badge badge-danger">! Falhou</span>
+        <span class="badge badge-info">i Em preparo</span>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Tipografia: Inter, escala fixa</h3>
+      <div class="card">
+        <div class="type-row"><small>40 · 600</small><span style="font-size:40px;font-weight:600;line-height:1.15">Negócios perto de você</span></div>
+        <div class="type-row"><small>28 · 600</small><span style="font-size:28px;font-weight:600;line-height:1.15">Eventos em BH</span></div>
+        <div class="type-row"><small>20 · 600</small><span style="font-size:20px;font-weight:600">Café da Praça</span></div>
+        <div class="type-row"><small>16 · 400</small><span>Corpo de texto e campos: 16 px evita o zoom do iOS.</span></div>
+        <div class="type-row"><small>14 · 500</small><span style="font-size:14px;font-weight:500">Rótulo, aba e botão</span></div>
+        <div class="type-row"><small>12 · 400</small><span style="font-size:12px;color:var(--text-subtle)">Piso absoluto: legenda curta</span></div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Cantos: o formato diz o que é</h3>
+      <div class="radii">
+        <div class="radius-box" style="border-radius:8px">8 · mini</div>
+        <div class="radius-box" style="border-radius:12px">12 · botão</div>
+        <div class="radius-box" style="border-radius:16px">16 · cartão</div>
+        <div class="radius-box" style="border-radius:24px">24 · modal</div>
+        <div class="radius-box" style="border-radius:9999px">pílula · chip</div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Componentes base</h3>
+      <div class="grid grid-2">
+        <div class="card">
+          <p style="margin-bottom:12px">Botões: um principal por tela, 44 px de altura.</p>
+          <div class="row">
+            <button class="btn btn-primary" type="button">Ver pedidos</button>
+            <button class="btn btn-secondary" type="button">Responder</button>
+            <button class="btn btn-soft" type="button">Seguir</button>
+            <button class="btn btn-ghost" type="button">Cancelar</button>
+            <button class="btn btn-danger" type="button">Recusar pedido</button>
+          </div>
+          <p style="margin:16px 0 12px">Chips e filtros: pílula, ativo com check.</p>
+          <div class="chips">
+            <span class="chip chip-on">✓ Aberto agora</span><span class="chip">Cafeterias</span><span class="chip">Savassi</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="field">
+            <label for="tel">Telefone com DDD</label>
+            <input id="tel" type="tel" value="3199" aria-invalid="true" aria-describedby="tel-erro">
+            <span class="error" id="tel-erro">! Informe um telefone com DDD, ex.: (31) 99999-0000</span>
+          </div>
+          <div class="field" style="margin-top:16px">
+            <label for="busca">Buscar em BH</label>
+            <input id="busca" type="search" placeholder="Ex.: pizzaria no Savassi" aria-describedby="busca-ajuda">
+            <span class="help" id="busca-ajuda">Rótulo sempre visível, nunca só o placeholder.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Logo</h3>
+      <div class="logo-box">
+        <div class="card"><img class="logo" src="assets/divulgabh-logo.svg" alt="Logo do DivulgaBH" width="320" height="64"></div>
+        <div class="card"><img class="icon" src="assets/divulgabh-icone.svg" alt="Ícone do app DivulgaBH" width="88" height="88"></div>
+      </div>
+    </div>
+
+    <div class="ds-block">
+      <h3>Mascote Bê nos estados da interface</h3>
+      <div class="mascots">
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-boas-vindas.webp)"></div><span>Boas-vindas</span></div>
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-buscando.webp)"></div><span>Buscando</span></div>
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-pensando.webp)"></div><span>Pensando</span></div>
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-sucesso.webp)"></div><span>Sucesso</span></div>
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-erro.webp)"></div><span>Erro</span></div>
+        <div class="mascot"><div class="sprite" aria-hidden="true" style="background-image:url(assets/be-dormindo.webp)"></div><span>Vazio</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="validacao">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">5 · Validação</p>
+      <h2>Uma peça fora da marca, vinda de qualquer IA</h2>
+      <p>Cor roxa, fonte proibida e duas expressões da blocklist. O validador barra tudo, diz a linha e sugere o token mais próximo. Saída real do comando:</p>
+    </div>
+<pre class="term"><span class="dim">$</span> echo '&lt;a style="color:#7C3AED;font-family:Impact"&gt;Clique aqui: solução inovadora&lt;/a&gt;' \<!-- brand-check-ignore -->
+  | node validators/check-brand.mjs <span class="acc">--brand examples/divulgabh/brand</span> --stdin
+
+[FAIL] DivulgaBH brand validation: 4 error(s), 0 warning(s) across 1 file(s).
+
+  [ERROR] &lt;stdin&gt;.html:1 (color/unapproved-hex)
+          Unapproved HEX color "#7C3AED" is not in examples/divulgabh/brand/tokens/tokens.json.<!-- brand-check-ignore -->
+          Fix: Use an approved token (nearest: <span class="acc">colors.semantic.accent #2E3EE2</span>).
+  [ERROR] &lt;stdin&gt;.html:1 (typography/forbidden-font)
+          Forbidden off-brand font "Impact" declared.
+          Fix: Use approved brand font tokens: Inter Variable, Inter, -apple-system.
+  [ERROR] &lt;stdin&gt;.html:1 (copy/blocklist-term)
+          Blocklisted term "Clique aqui" detected (from voice-and-tone.md ## Blocklist).<!-- brand-check-ignore -->
+  [ERROR] &lt;stdin&gt;.html:1 (copy/blocklist-term)
+          Blocklisted term "Solução inovadora" detected (from voice-and-tone.md ## Blocklist).<!-- brand-check-ignore --></pre>
+    <div class="grid grid-4" style="margin-top:24px">
+      <div class="card"><h3>Na hora</h3><p><code>--stdin</code> confere texto colado de qualquer chat.</p></div>
+      <div class="card"><h3>No commit</h3><p>A trava do git barra arquivo fora da marca.</p></div>
+      <div class="card"><h3>No GitHub</h3><p>Cada pull request roda a checagem automaticamente.</p></div>
+      <div class="card"><h3>No agente</h3><p>Depois de cada edição, a IA recebe o erro e corrige sozinha.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sua-ia">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">6 · Use com sua IA</p>
+      <h2>Onde cada ferramenta encontra a marca</h2>
+      <p>Edite só a fonte. <code>npm run sync</code> regenera o resto, e a checagem falha se algo ficar desatualizado.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Ferramenta</th><th scope="col">Como recebe a marca</th><th scope="col">Arquivo</th></tr></thead>
+        <tbody>
+          <tr><td>OpenAI Codex</td><td>Lê sozinho ao abrir o repositório</td><td><code>AGENTS.md</code></td></tr>
+          <tr><td>ChatGPT (Projetos e GPTs)</td><td>Envie como arquivo de conhecimento</td><td><code>exports/brand-prompt.md</code></td></tr>
+          <tr><td>GitHub Copilot</td><td>Instruções do repositório</td><td><code>.github/copilot-instructions.md</code></td></tr>
+          <tr><td>Cursor</td><td>Regra de projeto sempre ativa</td><td><code>.cursor/rules/brand-harness.mdc</code></td></tr>
+          <tr><td>Windsurf</td><td>Regras do workspace</td><td><code>.windsurfrules</code></td></tr>
+          <tr><td>Gemini CLI</td><td>Contexto do projeto</td><td><code>GEMINI.md</code></td></tr>
+          <tr><td>Gemini e Claude na web</td><td>Envie para um Gem ou Projeto</td><td><code>exports/brand-prompt.md</code></td></tr>
+          <tr><td>Claude Code</td><td>Importa o <code>AGENTS.md</code>, com skills e hook nativos</td><td><code>CLAUDE.md</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="comecar">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Começar</p>
+      <h2>Três comandos, nenhuma dependência</h2>
+      <p>Precisa só de Node.js 18 ou mais novo.</p>
+    </div>
+<pre class="term"><span class="dim">$</span> git clone https://github.com/alexandreviolamelo/brand-harness.git
+<span class="dim">$</span> cd brand-harness
+<span class="dim">$</span> npm run check:harness   <span class="dim"># tokens, blocklist, skills, contraste e adaptadores</span>
+<span class="dim">$</span> npm run validate        <span class="dim"># valida os arquivos do projeto</span>
+
+<span class="dim"># o caso DivulgaBH</span>
+<span class="dim">$</span> node validators/check-brand.mjs --self-check --brand examples/divulgabh/brand</pre>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="https://github.com/alexandreviolamelo/brand-harness">Abrir o repositório</a>
+      <a class="btn btn-secondary btn-lg" href="https://github.com/alexandreviolamelo/brand-harness/tree/main/examples/divulgabh">Ver os arquivos do DivulgaBH</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>brand-harness · código MIT. Nome, logo e o mascote Bê são do DivulgaBH, usados só como exemplo.</span>
+    <a href="#inicio">Voltar ao topo</a>
+  </div>
+</footer>
+
+<script>
+  // Marca a aba da seção visível (índice fixo).
+  const links = [...document.querySelectorAll('.tabs a')];
+  const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const setActive = (id) => links.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + id)));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    sections.forEach((s) => io.observe(s));
+  }
+  setActive('inicio');
+</script>
+</body>
+</html>

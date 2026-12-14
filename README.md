@@ -7,6 +7,8 @@
 ## English
 
 > **Static brand PDFs die in Notion. Make your brand executable — for every AI.**
+>
+> 🌐 **Project page:** [alexandreviolamelo.github.io/brand-harness](https://alexandreviolamelo.github.io/brand-harness/) · 🧪 **Real case:** [`examples/divulgabh`](./examples/divulgabh)
 
 `brand-harness` is a zero-dependency, open-source, **model-agnostic** starter kit that turns static brand guidelines into an **executable Brand Harness** that any AI can follow and that anyone can verify:
 
@@ -77,6 +79,16 @@ Then open the folder in the AI tool you already use and try:
 - *"Follow `skills/on-brand-copy/SKILL.md` and draft a launch email for the Sera Task Lamp."*
 - *"Follow `skills/brand-architect/SKILL.md` and replace Vela Studio with my own brand."*
 
+### Real Example: DivulgaBH
+
+[`examples/divulgabh`](./examples/divulgabh) applies the harness to a real brand, DivulgaBH (a local guide to Belo Horizonte, Brazil), starting from its Design System v2. An interface audit had scored it **11/20** (214 low-contrast texts, 6,790 raw color usages, 4 button radii, purple gradients on 9 screens). The harness produced 44 W3C color tokens, a type scale, spacing, radii, motion, voice and blocklist, verified facts, an `AGENTS.md`, a chat bundle and CSS variables, with 12 WCAG AA pairs checked automatically. The [project page](https://alexandreviolamelo.github.io/brand-harness/) is built only with these tokens and passes the DivulgaBH validator.
+
+```bash
+node validators/check-brand.mjs --self-check --brand examples/divulgabh/brand
+```
+
+One harness, many brands: put any brand in `examples/<name>/brand/` (plus an `AGENTS.md`) and `npm run sync` generates its exports.
+
 ### Use It With Your AI
 
 | Tool | How it picks up the brand | File |
@@ -114,6 +126,7 @@ pbpaste | node validators/check-brand.mjs --stdin --as html   # Output pasted fr
 node validators/check-brand.mjs --stdin --as md < email.md    # Copy drafts
 npm run validate:staged                                       # Staged files (pre-commit)
 node validators/check-brand.mjs --json                        # Machine-readable report
+node validators/check-brand.mjs --brand examples/divulgabh/brand file.html  # Another brand
 ```
 
 | Gate | When it runs | Works with |
@@ -151,6 +164,9 @@ brand-harness/
 ├── validators/check-brand.mjs        # Zero-dependency deterministic validator
 ├── scripts/sync-adapters.mjs         # Generates every tool-specific file below
 ├── exports/brand-prompt.md           # Generated: single-file bundle for web chat AIs
+├── exports/tokens.css                # Generated: CSS custom properties from the tokens
+├── examples/divulgabh/               # Real brand case (DS v2): brand/, AGENTS.md, exports/
+├── docs/index.html                   # Public project page (GitHub Pages), built with DivulgaBH tokens
 ├── GEMINI.md                         # Generated: Gemini CLI
 ├── .github/copilot-instructions.md   # Generated: GitHub Copilot
 ├── .cursor/rules/brand-harness.mdc   # Generated: Cursor
@@ -177,6 +193,8 @@ Licensed under the [MIT License](./LICENSE).
 ## Português (Brasil)
 
 > **Manuais de marca em PDF morrem no Notion. Torne sua marca executável — para qualquer IA.**
+>
+> 🌐 **Página do projeto:** [alexandreviolamelo.github.io/brand-harness](https://alexandreviolamelo.github.io/brand-harness/) · 🧪 **Caso real:** [`examples/divulgabh`](./examples/divulgabh)
 
 `brand-harness` é um starter kit open-source, **zero dependências** e **agnóstico de modelo**, que transforma manuais de marca estáticos em um **Brand Harness executável** que qualquer IA consegue seguir e que qualquer pessoa consegue verificar:
 
@@ -203,6 +221,16 @@ Depois, abra a pasta na ferramenta de IA que você já usa e peça:
 - *"Siga `skills/on-brand-ui/SKILL.md` e crie uma seção hero para o Lumen Desk System."*
 - *"Siga `skills/on-brand-copy/SKILL.md` e escreva um e-mail de lançamento da Sera Task Lamp."*
 - *"Siga `skills/brand-architect/SKILL.md` e substitua a Vela Studio pela minha marca."*
+
+### Caso Real: DivulgaBH
+
+A pasta [`examples/divulgabh`](./examples/divulgabh) aplica o harness a uma marca real, o DivulgaBH (guia local de Belo Horizonte), a partir do Design System v2 dela. A auditoria de interface tinha dado **11 de 20** (214 textos com contraste baixo, 6.790 usos de cor crua, 4 formatos de canto no botão, gradiente roxo em 9 telas). O harness gerou 44 tokens de cor W3C, escala tipográfica, espaços, cantos, movimento, voz e blocklist, fatos verificados, um `AGENTS.md`, o pacote para chat e as variáveis CSS, com 12 pares WCAG AA conferidos automaticamente. A [página do projeto](https://alexandreviolamelo.github.io/brand-harness/) foi feita só com esses tokens e passa no validador da marca DivulgaBH.
+
+```bash
+node validators/check-brand.mjs --self-check --brand examples/divulgabh/brand
+```
+
+Um harness, várias marcas: coloque qualquer marca em `examples/<nome>/brand/` (com um `AGENTS.md`) e o `npm run sync` gera os exports dela.
 
 ### Use Com a Sua IA
 
@@ -241,6 +269,7 @@ pbpaste | node validators/check-brand.mjs --stdin --as html   # Saída colada de
 node validators/check-brand.mjs --stdin --as md < email.md    # Textos
 npm run validate:staged                                       # Arquivos preparados para commit
 node validators/check-brand.mjs --json                        # Relatório em JSON
+node validators/check-brand.mjs --brand examples/divulgabh/brand arquivo.html  # Outra marca
 ```
 
 | Trava | Quando roda | Funciona com |

@@ -57,6 +57,7 @@ The validator is deterministic: identical input always produces identical result
 | `node validators/check-brand.mjs <path>` | Validate one file or directory. |
 | `node validators/check-brand.mjs --stdin --as html` | Validate text piped or pasted from any chat AI (`--as` accepts `html`, `css`, `md`, `tsx`, …). |
 | `npm run validate:staged` | Validate only staged files (used by the git pre-commit hook). |
+| `node validators/check-brand.mjs --brand examples/<name>/brand <path>` | Validate against another brand (e.g. the real DivulgaBH case in `examples/divulgabh`). |
 | `npm run check:harness` | Verify harness files, W3C token schema, `## Blocklist` parsing, `SKILL.md` frontmatter, WCAG AA contrast, and that generated adapters are in sync. |
 
 **If you cannot run shell commands** (for example, a web chat assistant), apply the rules above manually, list every `#HEX` color and font family you used, confirm each one exists in `brand/tokens/tokens.json`, and tell the user to run `npm run validate` (or `--stdin`) on your output.
