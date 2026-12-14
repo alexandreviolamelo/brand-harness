@@ -1,0 +1,19 @@
+name: Brand check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  brand-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Harness integrity (tokens, blocklist, skills, WCAG, adapters)
+        run: npm run check:harness
+      - name: Brand validation (strict)
+        run: npm run validate:strict

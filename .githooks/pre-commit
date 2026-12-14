@@ -1,0 +1,12 @@
+#!/bin/sh
+# brand-harness pre-commit gate — blocks off-brand commits no matter which AI (or human) wrote them.
+# Enable once per clone with:  npm run setup:hooks
+node validators/check-brand.mjs --staged || {
+  echo ""
+  echo "[brand-harness] Commit blocked: fix the violations above (or see AGENTS.md)."
+  exit 1
+}
+node scripts/sync-adapters.mjs --check >/dev/null || {
+  echo "[brand-harness] Commit blocked: AI adapters are out of date. Run: npm run sync"
+  exit 1
+}

@@ -1,6 +1,6 @@
 # Vela Studio — Brand Context & Positioning
 
-> **Example Brand Notice:** **Vela Studio** is a fictional example brand included so `claude-brand-harness` works immediately out of the box. Replace this file with your own company context manually or via the `brand-architect` skill in Claude Code.
+> **Example Brand Notice:** **Vela Studio** is a fictional example brand included so `brand-harness` works immediately out of the box. Replace this file with your own company context manually or via the `brand-architect` skill (`skills/brand-architect/SKILL.md`) with any AI assistant.
 
 ---
 

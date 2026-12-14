@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * claude-brand-harness — Zero-dependency deterministic brand validator.
+ * brand-harness — Zero-dependency, model-agnostic deterministic brand validator.
+ * Works the same no matter which AI (or human) produced the content.
  *
  * Dynamically reads:
  *   1. Approved HEX palette & governance rules from brand/tokens/tokens.json
@@ -8,8 +9,11 @@
  *
  * Modes:
  *   node validators/check-brand.mjs [paths...]   Validate target file(s) or project workspace
- *   node validators/check-brand.mjs --self-check Verify harness integrity, schemas, blocklist, skills & WCAG contrast
- *   node validators/check-brand.mjs --hook       Claude Code PostToolUse hook (reads JSON from stdin, exits 2 on violations)
+ *   node validators/check-brand.mjs --self-check Verify harness integrity, schemas, blocklist, skills, WCAG contrast & adapter sync
+ *   node validators/check-brand.mjs --stdin [--as html]  Validate text piped/pasted from any chat AI
+ *   node validators/check-brand.mjs --staged     Validate staged git files (pre-commit hook)
+ *   node validators/check-brand.mjs --hook       Agent hook mode, Claude Code PostToolUse-compatible
+ *                                                (reads {"tool_input":{"file_path"}} JSON from stdin, exits 2 on violations)
  *
  * Flags:
  *   --strict   Treat warnings as errors (non-zero exit code)
@@ -20,7 +24,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,7 +70,13 @@ const DEFAULT_SKIP_DIRS = new Set([
   '.git',
   'node_modules',
   'brand',
+  'skills',
+  'scripts',
+  'exports',
   '.claude',
+  '.cursor',
+  '.github',
+  '.githooks',
   'validators',
   'dist',
   'build',
@@ -73,7 +84,9 @@ const DEFAULT_SKIP_DIRS = new Set([
 ]);
 
 const ROOT_HARNESS_FILES = new Set([
+  'AGENTS.md',
   'CLAUDE.md',
+  'GEMINI.md',
   'README.md',
   'LICENSE',
   'package.json',
@@ -82,15 +95,15 @@ const ROOT_HARNESS_FILES = new Set([
 ]);
 
 const REQUIRED_HARNESS_FILES = [
-  'CLAUDE.md',
+  'AGENTS.md',
   'README.md',
   'LICENSE',
   'package.json',
-  '.claude/settings.json',
-  '.claude/skills/brand-architect/SKILL.md',
-  '.claude/skills/on-brand-ui/SKILL.md',
-  '.claude/skills/on-brand-copy/SKILL.md',
-  '.claude/skills/brand-guardian/SKILL.md',
+  'scripts/sync-adapters.mjs',
+  'skills/brand-architect/SKILL.md',
+  'skills/on-brand-ui/SKILL.md',
+  'skills/on-brand-copy/SKILL.md',
+  'skills/brand-guardian/SKILL.md',
   'brand/DESIGN.md',
   'brand/tokens/tokens.json',
   'brand/context/brand-context.md',
@@ -98,12 +111,15 @@ const REQUIRED_HARNESS_FILES = [
   'brand/context/facts.md',
 ];
 
-const SKILL_FILES = [
-  '.claude/skills/brand-architect/SKILL.md',
-  '.claude/skills/on-brand-ui/SKILL.md',
-  '.claude/skills/on-brand-copy/SKILL.md',
-  '.claude/skills/brand-guardian/SKILL.md',
-];
+function listSkillFiles() {
+  const skillsDir = path.join(REPO_ROOT, 'skills');
+  if (!fs.existsSync(skillsDir)) return [];
+  return fs
+    .readdirSync(skillsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => `skills/${d.name}/SKILL.md`)
+    .sort();
+}
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -338,13 +354,17 @@ function isInsideUrlOrPathSegment(line, startIndex, endIndex) {
 }
 
 function validateFile(filePath, tokens, approvedColors, blocklistTerms) {
+  const content = fs.readFileSync(filePath, 'utf8');
   const ext = path.extname(filePath).toLowerCase();
+  return validateContent(content, filePath, ext, tokens, approvedColors, blocklistTerms);
+}
+
+function validateContent(content, filePath, ext, tokens, approvedColors, blocklistTerms) {
   const isStyleUi = STYLE_UI_EXTENSIONS.has(ext);
   const isCopyMarkup = COPY_MARKUP_EXTENSIONS.has(ext);
   const isMarkdown = ext === '.md' || ext === '.mdx';
   const governance = tokens.governance || {};
 
-  const content = fs.readFileSync(filePath, 'utf8');
   const lines = content.split(/\r?\n/);
   const findings = [];
 
@@ -542,7 +562,7 @@ function validateFile(filePath, tokens, approvedColors, blocklistTerms) {
   return findings;
 }
 
-function runSelfCheck(jsonMode) {
+async function runSelfCheck(jsonMode) {
   const checks = [];
   let passed = true;
 
@@ -563,9 +583,9 @@ function runSelfCheck(jsonMode) {
     );
   }
 
-  // 2. Validate .claude/settings.json
+  // 2. Optional Claude Code adapter: validate .claude/settings.json only when present
   const settingsPath = path.join(REPO_ROOT, '.claude', 'settings.json');
-  try {
+  if (fs.existsSync(settingsPath)) try {
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     const hasPostToolUse = Array.isArray(settings?.hooks?.PostToolUse) && settings.hooks.PostToolUse.length > 0;
     record(
@@ -578,9 +598,12 @@ function runSelfCheck(jsonMode) {
   }
 
   // 3. Validate SKILL.md YAML frontmatter
-  for (const relPath of SKILL_FILES) {
+  for (const relPath of listSkillFiles()) {
     const absPath = path.join(REPO_ROOT, relPath);
-    if (!fs.existsSync(absPath)) continue;
+    if (!fs.existsSync(absPath)) {
+      record(`skill:${relPath}`, false, 'skill folder without SKILL.md');
+      continue;
+    }
     const text = fs.readFileSync(absPath, 'utf8');
     const fmMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     const fm = fmMatch ? fmMatch[1] : '';
@@ -675,6 +698,23 @@ function runSelfCheck(jsonMode) {
     }
   } catch (err) {
     record('tokens:json', false, `failed to parse tokens.json: ${err.message}`);
+  }
+
+  // 7. Generated AI-tool adapters are in sync with AGENTS.md + skills/
+  try {
+    const { checkAdapters } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'scripts', 'sync-adapters.mjs')).href
+    );
+    const problems = checkAdapters();
+    record(
+      'adapters:sync',
+      problems.length === 0,
+      problems.length === 0
+        ? 'GEMINI.md, Copilot, Cursor, Windsurf, Claude skills & exports/brand-prompt.md match AGENTS.md + skills/'
+        : `${problems.map((p) => `${p.path} (${p.status})`).join(', ')} — run \`npm run sync\``
+    );
+  } catch (err) {
+    record('adapters:sync', false, `could not run scripts/sync-adapters.mjs: ${err.message}`);
   }
 
   if (jsonMode) {
@@ -775,7 +815,8 @@ async function runHookMode(strictMode) {
         `${formatFindings(findings, baseCwd)}\n\n` +
         `Please fix these violations using brand/tokens/tokens.json and brand/context/voice-and-tone.md.\n`
     );
-    // Exit code 2 instructs Claude Code PostToolUse hooks to feed stderr back to Claude.
+    // Exit code 2 is the blocking-feedback convention for agent hooks (e.g. Claude Code PostToolUse):
+    // stderr is fed back to the agent so it can self-correct.
     process.exit(2);
   }
 
@@ -784,14 +825,17 @@ async function runHookMode(strictMode) {
 
 function printHelp() {
   console.log(`
-claude-brand-harness — Deterministic Brand Validator (v0.1.0)
+brand-harness — Model-Agnostic Deterministic Brand Validator (v0.2.0)
 
 Usage:
   node validators/check-brand.mjs [paths...] [options]
 
 Options:
-  --self-check   Validate harness files, W3C token schema, Blocklist, SKILL.md frontmatter & WCAG contrast
-  --hook         Run in Claude Code PostToolUse hook mode (reads JSON from stdin, exits 2 on violations)
+  --self-check   Validate harness files, W3C tokens, Blocklist, SKILL.md frontmatter, WCAG contrast & adapter sync
+  --stdin        Validate text from stdin (output pasted from ChatGPT, Gemini, Claude, Copilot, …)
+  --as <type>    File type for --stdin content: html (default), css, md, tsx, jsx, vue, svg, txt
+  --staged       Validate files staged in git (used by the pre-commit hook)
+  --hook         Agent hook mode, Claude Code PostToolUse-compatible (JSON on stdin, exits 2 on violations)
   --strict       Treat warnings as errors
   --json         Output machine-readable JSON
   -h, --help     Show this help message
@@ -801,6 +845,8 @@ Examples:
   npm run validate
   node validators/check-brand.mjs src/Hero.tsx
   node validators/check-brand.mjs src/ --strict
+  pbpaste | node validators/check-brand.mjs --stdin --as html
+  node validators/check-brand.mjs --stdin --as md < chatgpt-email.md
 `);
 }
 
@@ -809,8 +855,14 @@ async function main() {
   const flags = new Set();
   const positional = [];
 
-  for (const arg of args) {
-    if (arg.startsWith('-')) {
+  let stdinType = 'html';
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--as') {
+      stdinType = args[++i] || stdinType;
+    } else if (arg.startsWith('--as=')) {
+      stdinType = arg.slice(5);
+    } else if (arg.startsWith('-')) {
       flags.add(arg);
     } else {
       positional.push(arg);
@@ -826,7 +878,7 @@ async function main() {
   const jsonMode = flags.has('--json');
 
   if (flags.has('--self-check')) {
-    runSelfCheck(jsonMode);
+    await runSelfCheck(jsonMode);
     return;
   }
 
@@ -838,13 +890,45 @@ async function main() {
   const tokens = loadTokens();
   const blocklistTerms = loadBlocklist();
   const approvedColors = collectApprovedColors(tokens.colors);
-  const explicitTargets = positional.length > 0;
-  const targets = explicitTargets ? positional : [REPO_ROOT];
-  const files = collectFiles(targets, explicitTargets);
 
+  let files = [];
   const allFindings = [];
-  for (const file of files) {
-    allFindings.push(...validateFile(file, tokens, approvedColors, blocklistTerms));
+
+  if (flags.has('--stdin')) {
+    const ext = `.${stdinType.replace(/^\./, '').toLowerCase()}`;
+    if (!STYLE_UI_EXTENSIONS.has(ext) && !COPY_MARKUP_EXTENSIONS.has(ext)) {
+      process.stderr.write(`[brand-harness] Unsupported --as type "${stdinType}".\n`);
+      process.exit(1);
+    }
+    const content = await readStdin();
+    const label = `<stdin>${ext}`;
+    files = [label];
+    allFindings.push(...validateContent(content, label, ext, tokens, approvedColors, blocklistTerms));
+  } else {
+    if (flags.has('--staged')) {
+      let staged = '';
+      try {
+        staged = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+        });
+      } catch (err) {
+        process.stderr.write(`[brand-harness] Could not read staged files: ${err.message}\n`);
+        process.exit(1);
+      }
+      files = staged
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((rel) => path.join(REPO_ROOT, rel))
+        .filter((abs) => fs.existsSync(abs) && !isHarnessOrIgnoredPath(abs) && isAuditableFile(abs));
+    } else {
+      const explicitTargets = positional.length > 0;
+      const targets = explicitTargets ? positional : [REPO_ROOT];
+      files = collectFiles(targets, explicitTargets);
+    }
+    for (const file of files) {
+      allFindings.push(...validateFile(file, tokens, approvedColors, blocklistTerms));
+    }
   }
 
   const errors = allFindings.filter((f) => f.severity === 'error');
