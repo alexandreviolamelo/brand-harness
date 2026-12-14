@@ -1,6 +1,6 @@
 # Vela Studio — Design System Specification
 
-> **Example Brand Notice:** **Vela Studio** is a clean fictional example brand included so `claude-brand-harness` works immediately out of the box. To replace it with your own brand, run the `brand-architect` skill in Claude Code or edit `brand/tokens/tokens.json`, `brand/DESIGN.md`, and `brand/context/*.md` directly, then run `npm run check:harness`.
+> **Example Brand Notice:** **Vela Studio** is a clean fictional example brand included so `brand-harness` works immediately out of the box. To replace it with your own brand, ask any AI assistant to run the `brand-architect` skill (see `skills/brand-architect/SKILL.md`) or edit `brand/tokens/tokens.json`, `brand/DESIGN.md`, and `brand/context/*.md` directly, then run `npm run check:harness`.
 
 All machine-readable values live in `brand/tokens/tokens.json` using W3C Design Tokens (`$value`, `$type`). When a conflict exists between prose and `tokens.json`, **`tokens.json` is the canonical source of truth**.
 

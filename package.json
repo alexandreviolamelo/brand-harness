@@ -1,16 +1,34 @@
 {
-  "name": "claude-brand-harness",
-  "version": "0.1.0",
+  "name": "brand-harness",
+  "version": "0.2.0",
   "type": "module",
-  "description": "An executable brand harness starter kit for Claude Code — W3C design tokens, modular brand skills, PostToolUse hooks, and zero-dependency deterministic validation.",
+  "description": "A model-agnostic, executable brand harness for any AI (Codex, ChatGPT, Copilot, Cursor, Gemini, Claude, Windsurf) — W3C design tokens, portable Markdown skills, AGENTS.md, and zero-dependency deterministic validation.",
   "license": "MIT",
+  "keywords": [
+    "agents-md",
+    "ai-agents",
+    "brand-guidelines",
+    "design-tokens",
+    "w3c-design-tokens",
+    "codex",
+    "copilot",
+    "cursor",
+    "gemini",
+    "claude",
+    "validation"
+  ],
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
     "validate": "node validators/check-brand.mjs",
     "validate:strict": "node validators/check-brand.mjs --strict",
+    "validate:staged": "node validators/check-brand.mjs --staged",
+    "validate:stdin": "node validators/check-brand.mjs --stdin",
     "check:harness": "node validators/check-brand.mjs --self-check",
+    "check:adapters": "node scripts/sync-adapters.mjs --check",
+    "sync": "node scripts/sync-adapters.mjs",
+    "setup:hooks": "git config core.hooksPath .githooks && echo 'Pre-commit brand check enabled.'",
     "test": "node validators/check-brand.mjs --self-check"
   }
 }

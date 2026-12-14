@@ -1,6 +1,6 @@
 # Vela Studio — Verified Brand Facts & Commercial Boundaries
 
-> **Example Brand Notice:** **Vela Studio** is a fictional example brand included so `claude-brand-harness` works immediately out of the box. Replace this file with your own verified company facts manually or via the `brand-architect` skill in Claude Code.
+> **Example Brand Notice:** **Vela Studio** is a fictional example brand included so `brand-harness` works immediately out of the box. Replace this file with your own verified company facts manually or via the `brand-architect` skill (`skills/brand-architect/SKILL.md`) with any AI assistant.
 
 > **Grounding Policy:** Agents writing copy, documentation, or UI **MUST NOT** invent statistics, awards, customer quotes, pricing, certifications, legal guarantees, or release dates absent from this document. If a requested claim is missing here, stop and ask the user instead of fabricating it.
 
